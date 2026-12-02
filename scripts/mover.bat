@@ -25,9 +25,11 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  echo  2 - Compilar Papyrus
  echo  3 - Compactar para publicacao no Nexus
  echo  4 - Atualizar somente ESP + Papyrus + SkyPatcher
+ echo  5 - Compilar DLL (C++ - Release Incremental)
  echo =====================================================
- choice /C 01234 /N /M "Digite uma opcao [0-4]: "
+ choice /C 012345 /N /M "Digite uma opcao [0-5]: "
  if errorlevel 255 goto :erro_menu
+ if errorlevel 6 goto :op_build
  if errorlevel 5 goto :op_esp
  if errorlevel 4 goto :op_zip
  if errorlevel 3 goto :op_compile
@@ -46,6 +48,9 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  goto :resultado
 :op_esp
  call :atualizar 1
+ goto :resultado
+:op_build
+ call :compilar_dll
  goto :resultado
 :resultado
  if errorlevel 1 (
@@ -118,6 +123,59 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  )
  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%COMPILER%" -ExtraSourcePath "C:\Modding\MO2\mods\Scripts\Source\Scripts"
  exit /b %errorlevel%
+
+:compilar_dll
+ setlocal EnableExtensions DisableDelayedExpansion
+ rem Executar a build a partir da raiz, mesmo com o BAT dentro de scripts.
+ pushd "%ROOT%" || (endlocal & exit /b 1)
+ set "CMAKE="
+ where cmake >nul 2>&1
+ if not errorlevel 1 set "CMAKE=cmake"
+ if not defined CMAKE if exist "C:\Programas\CMake\bin\cmake.exe" set "CMAKE=C:\Programas\CMake\bin\cmake.exe"
+ if not defined CMAKE if exist "C:\Program Files\CMake\bin\cmake.exe" set "CMAKE=C:\Program Files\CMake\bin\cmake.exe"
+ if not defined CMAKE (
+     echo [ERRO] CMake nao encontrado.
+     goto :build_erro
+ )
+ if not exist "build\release\CMakeCache.txt" (
+     echo [ERRO] Configuracao CMake nao encontrada em build\release.
+     echo Configure o projeto antes de compilar.
+     goto :build_erro
+ )
+ rem Preparar o MSVC x64 quando o BAT e executado em um terminal comum.
+ where cl >nul 2>&1
+ if errorlevel 1 (
+     if exist "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" (
+         call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
+         if errorlevel 1 goto :build_erro
+     ) else if exist "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" (
+         call "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
+         if errorlevel 1 goto :build_erro
+     )
+ )
+ where cl >nul 2>&1
+ if errorlevel 1 (
+     echo [ERRO] Compilador MSVC nao encontrado.
+     goto :build_erro
+ )
+ rem VsDevCmd pode alterar o diretorio atual.
+ cd /d "%ROOT%" || goto :build_erro
+ echo.
+ echo Compilando InvisibilityAffectsFollowersToo - Release...
+ echo.
+ "%CMAKE%" --build "build\release" --config Release --parallel 4
+ if errorlevel 1 goto :build_erro
+ echo.
+ echo ==========================================
+ echo  BUILD CONCLUIDA COM SUCESSO!
+ echo ==========================================
+ popd
+ endlocal & exit /b 0
+
+:build_erro
+ echo Build nao concluida.
+ popd
+ endlocal & exit /b 1
 
 :compactar
  rem O ZIP usa a pasta de distribuicao, nao os arquivos de desenvolvimento.
