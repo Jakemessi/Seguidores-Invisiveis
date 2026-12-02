@@ -26,9 +26,11 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  echo  3 - Compactar para publicacao no Nexus
  echo  4 - Atualizar somente ESP + Papyrus + SkyPatcher
  echo  5 - Compilar DLL (C++ - Release Incremental)
+ echo  6 - Recompilar DLL (C++ - Clean Release)
  echo =====================================================
- choice /C 012345 /N /M "Digite uma opcao [0-5]: "
+ choice /C 0123456 /N /M "Digite uma opcao [0-6]: "
  if errorlevel 255 goto :erro_menu
+ if errorlevel 7 goto :op_build_clean
  if errorlevel 6 goto :op_build
  if errorlevel 5 goto :op_esp
  if errorlevel 4 goto :op_zip
@@ -51,6 +53,9 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  goto :resultado
 :op_build
  call :compilar_dll
+ goto :resultado
+:op_build_clean
+ call :compilar_dll clean
  goto :resultado
 :resultado
  if errorlevel 1 (
@@ -160,6 +165,12 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  )
  rem VsDevCmd pode alterar o diretorio atual.
  cd /d "%ROOT%" || goto :build_erro
+ if /I "%~1"=="clean" (
+     echo.
+     echo Limpando build Release para recompilar todo o projeto...
+     "%CMAKE%" --build "build\release" --config Release --target clean
+     if errorlevel 1 goto :build_erro
+ )
  echo.
  echo Compilando InvisibilityAffectsFollowersToo - Release...
  echo.
