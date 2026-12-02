@@ -34,3 +34,5 @@ _PapyrusBuild/
 *.ini.disabled
 
 *.patch
+# Pacotes de distribuicao
+*.zip
