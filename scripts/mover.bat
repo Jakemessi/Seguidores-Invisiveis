@@ -10,7 +10,7 @@ set "COMPILER=%~dp0Papyrus\Compilar_Papyrus_IAFT.ps1"
 set "DST=C:\Modding\MO2\mods\CORINTHIANS"
 set "ESP=InvisibilityAffectsFollowersToo_Jakemessi.esp"
 set "DLL=InvisibilityAffectsFollowersToo.dll"
-set "IAFT_ZIP=H:\Bibliotecas\Downloads\Invisibility affects followers too.zip"
+set "IAFT_ZIP=%ROOT%\scripts\Invisibility affects followers too.zip"
 
 rem Compatibilidade com chamadas antigas via terminal.
 if /I "%~1"=="/esp-only" goto :direto_esp
