@@ -27,9 +27,11 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  echo  4 - Atualizar somente ESP + Papyrus + SkyPatcher
  echo  5 - Compilar DLL (C++ - Release Incremental)
  echo  6 - Recompilar DLL (C++ - Clean Release)
+ echo  7 - Compilar DLL e compactar para o Nexus
  echo =====================================================
- choice /C 0123456 /N /M "Digite uma opcao [0-6]: "
+ choice /C 01234567 /N /M "Digite uma opcao [0-7]: "
  if errorlevel 255 goto :erro_menu
+ if errorlevel 8 goto :op_build_zip
  if errorlevel 7 goto :op_build_clean
  if errorlevel 6 goto :op_build
  if errorlevel 5 goto :op_esp
@@ -56,6 +58,9 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  goto :resultado
 :op_build_clean
  call :compilar_dll clean
+ goto :resultado
+:op_build_zip
+ call :compilar_e_compactar
  goto :resultado
 :resultado
  if errorlevel 1 (
@@ -187,6 +192,25 @@ if /I "%~1"=="/esp-only" goto :direto_esp
  echo Build nao concluida.
  popd
  endlocal & exit /b 1
+
+:compilar_e_compactar
+ rem Usar a build incremental e interromper se qualquer etapa falhar.
+ call :compilar_dll
+ if errorlevel 1 exit /b 1
+ rem Copiar a DLL original da build Release, mesmo quando Ninja nao recompila.
+ if not exist "%ROOT%\build\release\%DLL%" (
+     echo [ERRO] DLL Release nao encontrada em "%ROOT%\build\release".
+     exit /b 1
+ )
+ if not exist "%PACKAGE%\" (
+     echo [ERRO] Pasta de distribuicao nao encontrada: "%PACKAGE%"
+     exit /b 1
+ )
+ copy /Y "%ROOT%\build\release\%DLL%" "%PACKAGE%\%DLL%" >nul
+ if errorlevel 1 exit /b 1
+ echo [OK] DLL Release atualizada no pacote Nexus.
+ call :compactar
+ exit /b %errorlevel%
 
 :compactar
  rem O ZIP usa a pasta de distribuicao, nao os arquivos de desenvolvimento.
